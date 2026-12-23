@@ -11,8 +11,8 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100svh;display:grid;align-content:center;gap:20px;padding:20px 0;background:#06131f;color:#eef7f6;font:17px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
-video,header,nav{width:min(100%,calc(72svh*16/9));margin:auto}
-video{display:block;aspect-ratio:16/9;background:#000}
+video,iframe,header,nav{width:min(100%,calc(72svh*16/9));margin:auto}
+video,iframe{display:block;aspect-ratio:16/9;background:#000;border:0}
 header{padding:0 16px}
 h1{margin:0;font-size:clamp(32px,6vw,48px);line-height:1.05;letter-spacing:-.02em}
 p{margin:8px 0 0;color:#a9c9cc}
@@ -26,40 +26,30 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style>
 </head>
 <body>
-<nav id="pick" aria-label="Choose a video" hidden>
-<button id="b-realistic" data-v="realistic">Realistic<small>Looks like real footage</small></button>
-<button id="b-moon" data-v="moon">Animated<small>Rides to the Moon</small></button>
+<nav id="pick" aria-label="Choose a video">
+<button id="b-realistic" data-v="realistic" aria-pressed="true">Realistic<small>Looks like real footage</small></button>
+<button id="b-moon" data-v="moon" aria-pressed="false">Animated<small>Rides to the Moon</small></button>
 </nav>
-<video id="player" src="penguin.mp4" poster="poster.jpg" controls playsinline preload="metadata" aria-label="Penguin riding a motorcycle"></video>
+<iframe id="realistic" title="Realistic video: a penguin rides a Ninja H2 across the ice" allow="fullscreen; autoplay" allowfullscreen></iframe>
+<video id="moon" src="penguin.mp4" poster="poster.jpg" controls playsinline preload="none" hidden aria-label="Animated video: a penguin rides a motorcycle to the Moon"></video>
 <header>
-<h1 id="title">Penguin to the Moon</h1>
+<h1 id="title">Penguin on an H2</h1>
 <p>15 seconds. One penguin. One supercharger. Best with sound on.</p>
 </header>
 <script>
 {
-// The Realistic choice appears by itself once realistic.mp4 is in this folder.
-const videos={moon:{src:'penguin.mp4',poster:'poster.jpg',title:'Penguin to the Moon'},realistic:{src:'realistic.mp4',poster:'',title:'Penguin on an H2'}};
-const $=id=>document.getElementById(id),player=$('player');
-let current='moon';
+const titles={realistic:'Penguin on an H2',moon:'Penguin to the Moon'},$=id=>document.getElementById(id);
+const embed='https://www.canva.com/design/DAHegYjg3YM/8iGj6RtanO1_OOzy78EDTA/watch?embed';
 const show=(name,play)=>{
-  if(name!==current){
-    const v=videos[name];current=name;
-    player.pause();
-    if(v.poster)player.poster=v.poster;else player.removeAttribute('poster');
-    player.src=v.src;$('title').textContent=v.title;
-    if(play)player.play().catch(()=>{});
-  }
+  const real=name==='realistic';
+  $('realistic').hidden=!real;$('moon').hidden=real;$('title').textContent=titles[name];
+  // Leaving the realistic video unloads it, so its sound stops.
+  if(real){$('moon').pause();if(!$('realistic').src)$('realistic').src=embed}
+  else{$('realistic').removeAttribute('src');if(play)$('moon').play().catch(()=>{})}
   for(const b of document.querySelectorAll('#pick button'))b.setAttribute('aria-pressed',b.dataset.v===name);
 };
-const fromHash=()=>location.hash==='#moon'?'moon':'realistic';
-const probe=document.createElement('video');
-probe.preload='metadata';probe.muted=true;
-probe.addEventListener('loadedmetadata',()=>{
-  $('pick').hidden=false;
-  if(player.paused&&!player.currentTime)show(fromHash());else show(current);
-  addEventListener('hashchange',()=>show(fromHash()));
-},{once:true});
-probe.src=videos.realistic.src;
+const fromHash=()=>show(location.hash==='#moon'?'moon':'realistic');
+addEventListener('hashchange',fromHash);fromHash();
 $('pick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){history.replaceState(null,'','#'+b.dataset.v);show(b.dataset.v,true)}});
 }
 </script>
